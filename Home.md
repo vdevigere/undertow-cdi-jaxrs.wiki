@@ -34,7 +34,7 @@ Now configure it, and deploy your servlets/listeners and filters. This is achiev
         DeploymentInfo di = Servlets.deployment()
                 .setClassLoader(MyServer.class.getClassLoader())
                 .setContextPath("/myApp")
-                .setDeploymentName("myApp")
+                .setDeploymentName("My Application")
                 .addServlets(Servlets.servlet("helloServlet", org.viddu.poc.HelloServlet.class)
                              .addMapping("/hello"));
 
