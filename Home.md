@@ -56,5 +56,4 @@ Start your Undertow Server
 ```java
 server.start()
 ```
-The gist is below
-<script src="https://gist.github.com/vdevigere/a8728b18e93053b92b8d.js"></script>
+The gist is [here](https://gist.github.com/vdevigere/a8728b18e93053b92b8d#file-myserver)
