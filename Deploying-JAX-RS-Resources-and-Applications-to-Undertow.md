@@ -35,6 +35,6 @@ Deploy this to your server.
 server.deploy(di)
 ```
 
-Aaaaand you are done..
+Aaaaand you are done.. the resource is accessible at: http://localhost:8080/myApp/rest/hello
 
 
