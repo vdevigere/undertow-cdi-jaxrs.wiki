@@ -22,32 +22,33 @@ To get started let us build a simple servlet and deploy it to the Undertow web s
 
 ```
 
-The first step is to build a servlet container and configure it
+The first step is to build a servlet container
 
 ```java
 ServletContainer container = io.undertow.servlet.Servlets.defaultContainer(); // Get an instance of the container.
 ```
 
-As for configuration, We create an instance of the DeploymentInfo. Think of the DeploymentInfo as a programmatic representation of a web.xml. In the code below I have set my contextPath as /myApp and added a simple Servlet (HelloServlet.class)
+Now configure it, and deploy your servlets/listeners and filters. This is achieved using an instance of the DeploymentInfo. Think of the DeploymentInfo as a programmatic representation of a web.xml. In the code below I have set my contextPath as /myApp and added a simple Servlet (HelloServlet.class) mapped to /hello
 
 ```java
         DeploymentInfo di = Servlets.deployment()
                 .setClassLoader(MyServer.class.getClassLoader())
                 .setContextPath("/myApp")
                 .setDeploymentName("myApp")
-                .addServlets(Servlets.servlet("helloServlet", org.viddu.poc.HelloServlet.class));
+                .addServlets(Servlets.servlet("helloServlet", org.viddu.poc.HelloServlet.class)
+                             .addMapping("/hello"));
 
 ```
 
 Once you have the configuration, it is time to deploy it into the container
 ```java
-        DeploymentManager manager = container.addDeployment(di);
+        DeploymentManager manager = container.addDeployment(di); //Add the deployment
         manager.deploy(); // Initial Deployment by servlets not started yet.
-        HttpHandler handler = manager.start(); // Start the servlet initialization.
+        HttpHandler handler = manager.start(); // Start the servlet initialization process.
 ```
-Notice that at the end of the last step, you have a HttpHandler. It is not time to configure the Handler to handle requests coming to /myServices 
+Notice that at the end of the last step, you have a HttpHandler. It is now time to configure the Handler to handle requests coming to /myApp
 ```java
-         PathHandler pathHandler = Handlers.path().addPrefixPath("/myServices", manager.start());
+         PathHandler pathHandler = Handlers.path().addPrefixPath("/myApp", manager.start());
          UndertowServer server = Undertow.builder().addHttpListener(8080, "0.0.0.0").setHandler(pathHandler).build()
 ```
 And finally... 
