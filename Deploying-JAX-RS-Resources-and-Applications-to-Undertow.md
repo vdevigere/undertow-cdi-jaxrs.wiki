@@ -48,4 +48,4 @@ server.deploy(di)
 
 Aaaaand you are done.. the resource is accessible at: http://localhost:8080/myApp/rest/hello
 
-
+The gist is [here](https://gist.github.com/c719514732a2b8deecc0.git)
