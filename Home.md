@@ -56,4 +56,6 @@ Start your Undertow Server
 ```java
 server.start()
 ```
+The resource is accessible at http://localhost:8080/myApp/hello
+
 The gist is [here](https://gist.github.com/vdevigere/a8728b18e93053b92b8d#file-myserver)
