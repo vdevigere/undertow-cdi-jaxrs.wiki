@@ -1,6 +1,16 @@
 Add the following dependencies to your pom.xml
 ```
   	<dependency>
+  		<groupId>io.undertow</groupId>
+  		<artifactId>undertow-core</artifactId>
+  		<version>1.1.0.CR3</version>
+  	</dependency>
+  	<dependency>
+  		<groupId>io.undertow</groupId>
+  		<artifactId>undertow-servlet</artifactId>
+  		<version>1.1.0.CR3</version>
+  	</dependency>  	
+        <dependency>
   		<groupId>org.jboss.resteasy</groupId>
   		<artifactId>resteasy-undertow</artifactId>
   		<version>3.0.9.Final</version>
@@ -10,6 +20,7 @@ Resteasy provides a specialized jar to start Undertow with the Resteasy servlets
 
 Create an instance of the UndertowJaxrsServer and start it with the right configuration.
 ```java
+        UndertowJaxrsServer server = new UndertowJaxrsServer();
         Undertow.Builder serverBuilder = Undertow.builder().addHttpListener(8080, "0.0.0.0");
         server.start(serverBuilder);
 ```
