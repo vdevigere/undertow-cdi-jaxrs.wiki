@@ -56,4 +56,5 @@ server.start()
 ```
 The resource is accessible at http://localhost:8080/myApp/hello
 
+The [source code is here](https://github.com/vdevigere/undertow-cdi-jaxrs/tree/7eef512eee71e398c9e10d56ee326ef9859e3cca)
 The gist is [here](https://gist.github.com/vdevigere/a8728b18e93053b92b8d#file-myserver)
