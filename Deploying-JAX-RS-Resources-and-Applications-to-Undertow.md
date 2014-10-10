@@ -48,4 +48,6 @@ server.deploy(di)
 
 Aaaaand you are done.. the resource is accessible at: http://localhost:8080/myApp/rest/hello
 
+The [source code is here](https://github.com/vdevigere/undertow-cdi-jaxrs/tree/af480727f8134824ba191a89079502ca0642e762)
+
 The gist is [here](https://gist.github.com/c719514732a2b8deecc0.git)
