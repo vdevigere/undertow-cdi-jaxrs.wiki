@@ -62,6 +62,9 @@ Token accessToken = service.getAccessToken(EMPTY_TOKEN, verifier);
 ```
 Use the access token to get information about the user such as email, username etc..
 ```java
+private static final String PROTECTED_RESOURCE_URL = "https://graph.facebook.com/me";
+.
+.
 OAuthRequest fbRequest = new OAuthRequest(Verb.GET, PROTECTED_RESOURCE_URL);
 service.signRequest(accessToken, fbRequest);
 org.scribe.model.Response fbResponse = fbRequest.send();
