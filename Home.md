@@ -44,11 +44,13 @@ Once you have the configuration, it is time to deploy it into the container
         manager.deploy(); // Initial Deployment by servlets not started yet.
         HttpHandler handler = manager.start(); // Start the servlet initialization process.
 ```
-Notice that at the end of the last step, you have a HttpHandler. It is now time to configure the Handler to handle requests coming to /myApp
+Notice that at the end of the last step, you have a HttpHandler. It is now time to configure the Handler to handle requests coming to /myApp/* endpoint. In the steps below, you are wrapping your servlet handler in a "path handler" and then building an instance of the Undertow server.
+
 ```java
-         PathHandler pathHandler = Handlers.path().addPrefixPath("/myApp", manager.start());
+         PathHandler pathHandler = Handlers.path().addPrefixPath("/myApp", handler);
          UndertowServer server = Undertow.builder().addHttpListener(8080, "0.0.0.0").setHandler(pathHandler).build()
 ```
+
 And finally... 
 Start your Undertow Server
 ```java
