@@ -38,19 +38,87 @@ Once you have these dependencies added, it is time to implement our OAuth logic.
 * If cookie is not present then the user is not authenticated yet, so initiate the auth flow. You do this by building an OAuthService instance with your current url configured as the callback URL.
 ```java
         UriInfo uriInfo = requestContext.getUriInfo();
-        String currentPath = uriInfo.getRequestUri().toString();
+        String currentUrl = uriInfo.getRequestUri().toString();
         if (userCookie == null) {
             // No user cookie, begin auth process.
             String apiKey = config.getString("facebook-app-id"); //Read api key from application.conf or env variable.
             //Read api secret from application.conf or env variable. Never put prod secret keys in application.conf
             String apiSecret = config.getString("facebook-app-secret");
             OAuthService service = new ServiceBuilder().provider(FacebookApi.class).apiKey(apiKey).apiSecret(apiSecret)
-                    .callback(currentPath).build();
+                    .callback(currentUrl).build();
 ```
-
 Then get the authorization url
 ```java
-                private static final Token EMPTY_TOKEN = null;
-                String fbAuthUrl = service.getAuthorizationUrl(EMPTY_TOKEN);
+private static final Token EMPTY_TOKEN = null;
+String fbAuthUrl = service.getAuthorizationUrl(EMPTY_TOKEN);
+```
+This will redirect the user to Facebook's auth url and have the user log in if she has not done so already. Facebook will also redirect back to the currentUrl with a query parameter "code". 
+
+Verify the code and exchange the code for an access token.
+```java
+// User logged in, exchange code for access token.
+Verifier verifier = new Verifier(code);
+Token accessToken = service.getAccessToken(EMPTY_TOKEN, verifier);
+```
+Use the access token to get information about the user such as email, username etc..
+```java
+OAuthRequest fbRequest = new OAuthRequest(Verb.GET, PROTECTED_RESOURCE_URL);
+service.signRequest(accessToken, fbRequest);
+org.scribe.model.Response fbResponse = fbRequest.send();
 ```
 
+Save this user information,(ideally encrypted in a session cookie) so you do not have to lookup the user each time. The user information returned by Facebook is in JSON format, I use Jackson to de-serialize this into a UserInfo class.
+```java
+String jsonUserInfo = fbResponse.getBody();
+UserInfo userInfo = mapper.readValue(jsonUserInfo, UserInfo.class);
+```
+Also at this point I create a custom SecurityContext with information about the User and her role.
+An instance of this is pushed into the request.
+```java
+// Set SecurityContext.
+OAuthSecurityContext fbSecurityContext = new OAuthSecurityContext(userInfo);
+requestContext.setSecurityContext(fbSecurityContext);
+```
+The custom SecurityContext looks like this
+```java
+import java.security.Principal;
+import javax.ws.rs.core.SecurityContext;
+
+public class OAuthSecurityContext implements SecurityContext {
+    private final UserInfo userDetails;
+
+    public Principal getUserPrincipal() {
+        return new Principal() {
+
+            public String getName() {
+                return userDetails.getFirstName() + ", " + userDetails.getLastName();
+            }
+        };
+    }
+
+    public boolean isUserInRole(String role) {
+        return userDetails.getRole().equalsIgnoreCase(role);
+    }
+
+    public boolean isSecure() {
+        // TODO Auto-generated method stub
+        return false;
+    }
+
+    public String getAuthenticationScheme() {
+        // TODO Auto-generated method stub
+        return null;
+    }
+
+    public OAuthSecurityContext(UserInfo userDetails) {
+        this.userDetails = userDetails;
+    }
+
+}
+```
+
+I add the json into a cookie and redirect back to the same url.
+```java
+NewCookie newUserCookie = new NewCookie(USER_COOKIE, URLEncoder.encode(jsonUserInfo,"UTF-8"));
+requestContext.abortWith(Response.seeOther(uriInfo.getRequestUri()).cookie(newUserCookie).build());
+```
