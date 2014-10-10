@@ -32,10 +32,11 @@ This means that you can configure your production appIds and secret keys as envi
 
 [Jackson](https://github.com/FasterXML/jackson-databind) of course is one of the more popular JSON serialization/de-serialization.
 
-Once you have these dependencies added, it is time to implement our OAuth logic. We implement it as a JAX-RS filter, by implementing the ContainerRequestFilter interface. The implementation is available at this [gist](). 
+Once you have these dependencies added, it is time to implement our OAuth logic. We implement it as a JAX-RS filter, by implementing the ContainerRequestFilter interface. The implementation is available at this [gist](https://gist.github.com/vdevigere/21d42bf5f21cbd0fa239). 
 ### Explanation
-* Check for a session cookie containing user information.
-* If cookie is not present then the user is not authenticated yet, so initiate the auth flow. You do this by building an OAuthService instance with your current url configured as the callback URL.
+You will notice the @Priority annotation at the top of the class this is set to Priorities.AUTHENTICATION. This will ensure that this filter is executed ahead of any other filter that has priorities of Priorities.AUTHORIZATION. This becomes important when using the built in authorization filters, (RoleBasedSecurityFeature & RoleBasedSecurityFilter) provided by RestEasy
+* First check for a session cookie containing user information is present
+* If cookie is not present then the user is not authenticated yet, so initiate the auth flow. You do this by building an OAuthService instance with your current url configured as the callback URL. Use the service to get Facebook's auth url.
 ```java
         UriInfo uriInfo = requestContext.getUriInfo();
         String currentUrl = uriInfo.getRequestUri().toString();
@@ -46,13 +47,16 @@ Once you have these dependencies added, it is time to implement our OAuth logic.
             String apiSecret = config.getString("facebook-app-secret");
             OAuthService service = new ServiceBuilder().provider(FacebookApi.class).apiKey(apiKey).apiSecret(apiSecret)
                     .callback(currentUrl).build();
-```
-Then get the authorization url
-```java
 private static final Token EMPTY_TOKEN = null;
 String fbAuthUrl = service.getAuthorizationUrl(EMPTY_TOKEN);
 ```
-This will redirect the user to Facebook's auth url and have the user log in if she has not done so already. Facebook will also redirect back to the currentUrl with a query parameter "code". 
+Redirect the user to Facebook's auth url and have the user log in if she has not done so already. 
+
+```java
+requestContext.abortWith(Response.seeOther(new URI(fbAuthUrl)).build());
+```
+
+Once logged in, Facebook will redirect back to the currentUrl configured above, with a query parameter "code". 
 
 Verify the code and exchange the code for an access token.
 ```java
@@ -60,6 +64,7 @@ Verify the code and exchange the code for an access token.
 Verifier verifier = new Verifier(code);
 Token accessToken = service.getAccessToken(EMPTY_TOKEN, verifier);
 ```
+
 Use the access token to get information about the user such as email, username etc..
 ```java
 private static final String PROTECTED_RESOURCE_URL = "https://graph.facebook.com/me";
@@ -68,14 +73,10 @@ private static final String PROTECTED_RESOURCE_URL = "https://graph.facebook.com
 OAuthRequest fbRequest = new OAuthRequest(Verb.GET, PROTECTED_RESOURCE_URL);
 service.signRequest(accessToken, fbRequest);
 org.scribe.model.Response fbResponse = fbRequest.send();
-```
-
-Save this user information,(ideally encrypted in a session cookie) so you do not have to lookup the user each time. The user information returned by Facebook is in JSON format, I use Jackson to de-serialize this into a UserInfo class.
-```java
 String jsonUserInfo = fbResponse.getBody();
 UserInfo userInfo = mapper.readValue(jsonUserInfo, UserInfo.class);
 ```
-Also at this point I create a custom SecurityContext with information about the User and her role.
+Save this user information,(ideally encrypted in a session cookie) so you do not have to lookup the user each time. The user information returned by Facebook is in JSON format, I use Jackson to de-serialize this into a UserInfo class. Also at this point I create a custom SecurityContext with information about the User and her role.
 An instance of this is pushed into the request.
 ```java
 // Set SecurityContext.
