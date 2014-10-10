@@ -126,3 +126,43 @@ I add the json into a cookie and redirect back to the same url.
 NewCookie newUserCookie = new NewCookie(USER_COOKIE, URLEncoder.encode(jsonUserInfo,"UTF-8"));
 requestContext.abortWith(Response.seeOther(uriInfo.getRequestUri()).cookie(newUserCookie).build());
 ```
+
+At this point you have the user and her role in the SecurityContext of the request, it is time to use this role to authorize the user. I use the standard Security annotations from the javax.annotation.security packages to markup my resource.
+```java
+import javax.annotation.security.PermitAll;
+import javax.annotation.security.RolesAllowed;
+import javax.ws.rs.GET;
+import javax.ws.rs.Path;
+import javax.ws.rs.Produces;
+import javax.ws.rs.core.MediaType;
+
+@Path("/hello")
+@PermitAll
+public class HelloResource {
+
+    @GET
+    @Produces(MediaType.TEXT_PLAIN)
+    @RolesAllowed("LOGGED_IN")
+    public String sayHello(){
+        return "Hello World";
+    }
+}
+
+```
+
+Resteasy provides a DynamicFeature which enables role based authentication. This is implemented using 
+org.jboss.resteasy.plugins.interceptors.RoleBasedSecurityFeature which is part of the resteasy-core jar. Take a look at the code for this class and org.jboss.resteasy.plugins.interceptors.RoleBasedSecurityFilter it is very straight forward and easy to understand. Also you will notice the @Priority(Priorities.AUTHORIZATION) annotation at the top of the Filter class, this will ensure that the authorization filter executes after the authentication filter.
+You can register the dynamic feature within your Application class easily as below:-
+```java
+public class MyApplication extends Application {
+
+    @Override
+    public Set<Class<?>> getClasses() {
+        Set<Class<?>> resources = new LinkedHashSet<Class<?>>();
+        resources.add(OAuthContainerRequestFilter.class);
+        resources.add(HelloResource.class);
+        resources.add(RoleBasedSecurityFeature.class);
+        return resources;
+    }
+}
+```
