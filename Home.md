@@ -1,5 +1,3 @@
-Welcome to the undertow-cdi-jaxrs wiki!
-
 To get started let us build a simple servlet and deploy it to the Undertow web server. You will need a couple of maven dependencies to get started.
 * The core Undertow webserver
 
