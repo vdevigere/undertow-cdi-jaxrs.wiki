@@ -37,3 +37,5 @@ Add the Weld Listener "org.jboss.weld.environment.servlet.Listener.class". This 
 Add a beans.xml to your META-INF folder (if using maven src/main/resources/META-INF)
 
 That's it folks you should now be able to inject dependencies into your Application and Resource classes.
+
+The [source code is here](https://github.com/vdevigere/undertow-cdi-jaxrs/tree/b3e54ccf9ef35813a8250ee4e2c1f903665660ef)
