@@ -166,3 +166,4 @@ public class MyApplication extends Application {
     }
 }
 ```
+The full code is available [here](https://github.com/vdevigere/undertow-cdi-jaxrs/tree/Lesson4)
