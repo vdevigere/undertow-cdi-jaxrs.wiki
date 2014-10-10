@@ -32,3 +32,25 @@ This means that you can configure your production appIds and secret keys as envi
 
 [Jackson](https://github.com/FasterXML/jackson-databind) of course is one of the more popular JSON serialization/de-serialization.
 
+Once you have these dependencies added, it is time to implement our OAuth logic. We implement it as a JAX-RS filter, by implementing the ContainerRequestFilter interface. The implementation is available at this [gist](). 
+### Explanation
+* Check for a session cookie containing user information.
+* If cookie is not present then the user is not authenticated yet, so initiate the auth flow. You do this by building an OAuthService instance with your current url configured as the callback URL.
+```java
+        UriInfo uriInfo = requestContext.getUriInfo();
+        String currentPath = uriInfo.getRequestUri().toString();
+        if (userCookie == null) {
+            // No user cookie, begin auth process.
+            String apiKey = config.getString("facebook-app-id"); //Read api key from application.conf or env variable.
+            //Read api secret from application.conf or env variable. Never put prod secret keys in application.conf
+            String apiSecret = config.getString("facebook-app-secret");
+            OAuthService service = new ServiceBuilder().provider(FacebookApi.class).apiKey(apiKey).apiSecret(apiSecret)
+                    .callback(currentPath).build();
+```
+
+Then get the authorization url
+```java
+                private static final Token EMPTY_TOKEN = null;
+                String fbAuthUrl = service.getAuthorizationUrl(EMPTY_TOKEN);
+```
+
